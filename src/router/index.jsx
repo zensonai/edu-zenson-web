@@ -71,6 +71,8 @@ import Attendances from '../pages/Dashboard/teacher/attendance/Attendances'
 import ViewAttendance from '../pages/Dashboard/teacher/attendance/ViewAttendance'
 import DashHome from '../pages/Dashboard/DashHome'
 import Notifications from '../pages/Dashboard/Notifications'
+import FreeConferenceCallTest from '../pages/FreeConferenceCallTest'
+import ClassMeeting from '../pages/Dashboard/Dashboards/Classes/ClassMeeting'
 
 
 function App() {
@@ -98,6 +100,8 @@ function App() {
                     <Route path='forget-password' element={<ForgetPassword />} />
                     <Route path='reset-password' element={<ResetPassword />} />
                     <Route path='unauthorized' element={<Unauthorized />} />
+
+                    <Route path='meeting' element={<FreeConferenceCallTest /> } />
                 </Route>
 
                 <Route path='/dashboard/' element={<PrivateRoute roles={['SUPER_ADMIN', 'INSTITUTE_ADMIN', 'GUEST', 'STUDENT', 'SYSTEM_STAFF', 'TEACHER']} ><Dashboard /></PrivateRoute>}>
@@ -108,8 +112,9 @@ function App() {
                     <Route path='settings' element={<PrivateRoute roles={['SUPER_ADMIN', 'INSTITUTE_ADMIN', 'GUEST', 'STUDENT', 'SYSTEM_STAFF', 'TEACHER']} ><Settings /></PrivateRoute>} />
                     <Route path='notifications' element={<PrivateRoute roles={['SUPER_ADMIN', 'INSTITUTE_ADMIN', 'GUEST', 'STUDENT', 'SYSTEM_STAFF', 'TEACHER']} ><Notifications /></PrivateRoute>} />
 
+                    <Route path='class-meeting/:class_name' element={<PrivateRoute roles={['SUPER_ADMIN', 'INSTITUTE_ADMIN', 'GUEST', 'STUDENT', 'SYSTEM_STAFF', 'TEACHER']} ><ClassMeeting /></PrivateRoute>} />
 
-
+                    
                     <Route path='security/abac' element={<PrivateRoute roles={['SUPER_ADMIN']} ><ABAC /></PrivateRoute>} />
                     <Route path='security/create-abacs' element={<PrivateRoute roles={['SUPER_ADMIN']} ><CreateAbac /></PrivateRoute>} />
                     <Route path='security/permission-assign' element={<PrivateRoute roles={['SUPER_ADMIN']} ><AssignPermissions /></PrivateRoute>} />
