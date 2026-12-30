@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { FaBookOpen, FaClock, FaUsers, FaChalkboardUser } from 'react-icons/fa6'
 import API from '../../../../services/api'
+import DefaultButton from '../../../../component/Buttons/DefaultButton'
 
 const ViewMyClass = () => {
     const [loadError, setLoadError] = useState('')
@@ -82,7 +83,21 @@ const ViewMyClass = () => {
                                 {viewclass.description || 'No description available'}
                             </p>
 
+                            <div className="pt-4">
+                                <a
+                                    href={`/dashboard/class-meeting/${encodeURIComponent(viewclass.class_name.replace(/\s+/g, '_'))}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <DefaultButton
+                                        label="Join Class"
+                                        type="button"
+                                    />
+                                </a>
+                            </div>
                         </div>
+
+
 
                     </div>
 
@@ -164,6 +179,7 @@ const ViewMyClass = () => {
                                 {viewclass.schedule?.length || 0} Days
                             </p>
                         </div>
+
 
                     </div>
 

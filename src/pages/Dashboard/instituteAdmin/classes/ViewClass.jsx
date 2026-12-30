@@ -1,39 +1,92 @@
+
 import React, { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { FaCalendarDays, FaClock, FaGraduationCap, FaUser, FaUsers } from 'react-icons/fa6'
+import {
+    FaCalendarDays,
+    FaClock,
+    FaGraduationCap,
+    FaUser,
+    FaUsers,
+    FaVideo,
+    FaRotate
+} from 'react-icons/fa6'
 import API from '../../../../services/api'
 import UpdateClass from './UpdateClass'
+import DefaultButton from '../../../../component/Buttons/DefaultButton'
 
 const ViewClass = () => {
-    const [loadError, setLoadError] = useState('')
     const { id } = useParams()
     const token = localStorage.getItem('access_token')
-    const [instituteclass, setInstituteclass] = useState()
+
+    const [loadError, setLoadError] = useState('')
+    const [instituteclass, setInstituteclass] = useState(null)
+    const [meetingLoading, setMeetingLoading] = useState(false)
+
+    const roomName = `education-class-${id}`
+    const meetingUrl = `https://meet.jit.si/${encodeURIComponent(roomName)}`
+
+    const openMeeting = () => {
+        setMeetingLoading(true)
+
+        const meetingWindow = window.open(
+            meetingUrl,
+            '_blank',
+            'noopener,noreferrer'
+        )
+
+        if (!meetingWindow) {
+            setMeetingLoading(false)
+            alert('Please allow pop-ups to open the online class.')
+            return
+        }
+
+        setTimeout(() => {
+            setMeetingLoading(false)
+        }, 3000)
+    }
 
     useEffect(() => {
         const fetchclass = async () => {
             setLoadError('')
+            setInstituteclass(null)
+
             try {
                 const res = await API.get(`/classes/fetch-class-byid/${id}`, {
                     headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                })
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+                )
+
                 if (res.data.success === true) {
                     setInstituteclass(res.data.result)
+                } else {
+                    setLoadError('Unable to load class details.')
                 }
             } catch (err) {
                 const message = err.response?.data?.message
-                setLoadError(Array.isArray(message) ? message.join(' ') : message || 'Unable to load this record. Please try again.')
+
+                setLoadError(
+                    Array.isArray(message)
+                        ? message.join(' ')
+                        : message || 'Unable to load this record. Please try again.'
+                )
             }
         }
-        if (token) fetchclass()
+
+        if (token && id) {
+            fetchclass()
+        } else {
+            setLoadError('Authentication token or class ID is missing.')
+        }
     }, [token, id])
 
     if (loadError) {
         return (
             <div className="w-full bg-white p-4">
-                <p role="alert" className="text-sm text-slate-700">{loadError}</p>
+                <p role="alert" className="text-sm text-slate-700">
+                    {loadError}
+                </p>
             </div>
         )
     }
@@ -41,7 +94,6 @@ const ViewClass = () => {
     if (!instituteclass) {
         return (
             <div className="w-full min-w-0 bg-white p-3 sm:p-4">
-
                 <div className="mb-6">
                     <div className="mb-2 flex items-center gap-2">
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" />
@@ -65,16 +117,27 @@ const ViewClass = () => {
                         Loading class...
                     </p>
                 </div>
-
             </div>
         )
     }
+
+    const days = [
+        'Sunday',
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday'
+    ]
+
+    const students = instituteclass.students || []
+    const schedule = instituteclass.schedule || []
 
     return (
         <div className="w-full min-w-0 overflow-hidden bg-white p-3 sm:p-4">
 
             <div className="mb-6 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-
                 <div className="min-w-0">
                     <div className="mb-2 flex items-center gap-2">
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" />
@@ -90,10 +153,18 @@ const ViewClass = () => {
                     <p className="mt-1 text-sm font-medium text-slate-400">
                         View class information, teacher and students
                     </p>
+
+                    <div className="pt-4">
+                        <a href={`/dashboard/class-meeting/${instituteclass.class_name.replace(/\s+/g, '_')}`} target='_blank'>
+                            <DefaultButton
+                                label='Join Class'
+                                type='button'
+                            />
+                        </a>
+                    </div>
                 </div>
 
                 <div className="flex w-fit max-w-full items-center gap-2 rounded-xl bg-gradient-to-r from-violet-50 to-cyan-50 px-4 py-2.5">
-
                     <span className={`h-2 w-2 shrink-0 rounded-full ${instituteclass.continue
                         ? 'bg-lime-400'
                         : 'bg-amber-400'
@@ -102,9 +173,7 @@ const ViewClass = () => {
                     <span className="text-xs font-bold text-violet-700">
                         {instituteclass.continue ? 'Every Week' : 'One Time'}
                     </span>
-
                 </div>
-
             </div>
 
             <div className="min-w-0 space-y-5">
@@ -171,13 +240,10 @@ const ViewClass = () => {
                                 </p>
 
                                 <div className="mt-2 flex min-w-0 items-center gap-2">
-
                                     <FaGraduationCap className="h-3 w-3 shrink-0 text-violet-500" />
-
                                     <p className="min-w-0 break-words text-sm font-black text-violet-950">
                                         {instituteclass.class_name || '-'}
                                     </p>
-
                                 </div>
 
                             </div>
@@ -189,13 +255,10 @@ const ViewClass = () => {
                                 </p>
 
                                 <div className="mt-2 flex min-w-0 items-center gap-2">
-
                                     <FaUser className="h-3 w-3 shrink-0 text-cyan-500" />
-
                                     <p className="min-w-0 break-all text-sm font-black text-violet-950">
                                         {instituteclass.teacher?.userId?.email || '-'}
                                     </p>
-
                                 </div>
 
                             </div>
@@ -207,17 +270,13 @@ const ViewClass = () => {
                                 </p>
 
                                 <div className="mt-2 flex items-center gap-2">
-
                                     <FaUsers className="h-3 w-3 shrink-0 text-lime-600" />
-
                                     <p className="text-xl font-black text-violet-950">
-                                        {instituteclass.students?.length || 0}
+                                        {students.length}
                                     </p>
-
                                     <p className="text-xs font-bold text-slate-400">
                                         Students
                                     </p>
-
                                 </div>
 
                             </div>
@@ -232,24 +291,19 @@ const ViewClass = () => {
 
                     <div className="min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-violet-100/70">
 
-                        <div className="flex min-w-0 items-center justify-between gap-3 border-b border-violet-50 bg-gradient-to-r from-violet-50 via-white to-cyan-50 px-4 py-4 sm:px-5">
+                        <div className="flex min-w-0 items-center gap-3 border-b border-violet-50 bg-gradient-to-r from-violet-50 via-white to-cyan-50 px-4 py-4 sm:px-5">
 
-                            <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                                <FaCalendarDays className="h-3.5 w-3.5" />
+                            </div>
 
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
-                                    <FaCalendarDays className="h-3.5 w-3.5" />
-                                </div>
-
-                                <div className="min-w-0">
-                                    <h3 className="text-xs font-black uppercase tracking-[0.12em] text-violet-950">
-                                        Class Schedule
-                                    </h3>
-
-                                    <p className="mt-0.5 text-[9px] font-medium text-slate-400">
-                                        Class days and times
-                                    </p>
-                                </div>
-
+                            <div className="min-w-0">
+                                <h3 className="text-xs font-black uppercase tracking-[0.12em] text-violet-950">
+                                    Class Schedule
+                                </h3>
+                                <p className="mt-0.5 text-[9px] font-medium text-slate-400">
+                                    Class days and times
+                                </p>
                             </div>
 
                         </div>
@@ -258,49 +312,35 @@ const ViewClass = () => {
 
                             <div className="space-y-2">
 
-                                {instituteclass.schedule?.length > 0 ? (
-
-                                    instituteclass.schedule.map((schedule, index) => (
-
+                                {schedule.length > 0 ? (
+                                    schedule.map((item, index) => (
                                         <div
                                             key={index}
                                             className="flex min-w-0 flex-col gap-3 rounded-xl bg-slate-50/60 px-3 py-3 ring-1 ring-violet-100/50 sm:flex-row sm:items-center sm:justify-between sm:gap-2"
                                         >
 
                                             <div className="flex min-w-0 items-center gap-2">
-
                                                 <FaCalendarDays className="h-3 w-3 shrink-0 text-violet-500" />
-
                                                 <p className="text-xs font-bold text-violet-950">
-                                                    {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][schedule.day]}
+                                                    {days[item.day] || 'Unknown Day'}
                                                 </p>
-
                                             </div>
 
                                             <div className="flex min-w-0 items-center gap-2">
-
                                                 <FaClock className="h-3 w-3 shrink-0 text-cyan-500" />
-
                                                 <p className="break-words text-xs font-black text-violet-950">
-                                                    {schedule.startTime} - {schedule.endTime}
+                                                    {item.startTime} - {item.endTime}
                                                 </p>
-
                                             </div>
 
                                         </div>
-
                                     ))
-
                                 ) : (
-
                                     <div className="rounded-xl bg-slate-50/60 px-3 py-5 text-center ring-1 ring-violet-100/50">
-
                                         <p className="text-xs font-bold text-slate-400">
                                             No schedule available
                                         </p>
-
                                     </div>
-
                                 )}
 
                             </div>
@@ -311,24 +351,19 @@ const ViewClass = () => {
 
                     <div className="min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-violet-100/70">
 
-                        <div className="flex min-w-0 items-center justify-between gap-3 border-b border-violet-50 bg-gradient-to-r from-violet-50 via-white to-cyan-50 px-4 py-4 sm:px-5">
+                        <div className="flex min-w-0 items-center gap-3 border-b border-violet-50 bg-gradient-to-r from-violet-50 via-white to-cyan-50 px-4 py-4 sm:px-5">
 
-                            <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
+                                <FaUsers className="h-3.5 w-3.5" />
+                            </div>
 
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
-                                    <FaUsers className="h-3.5 w-3.5" />
-                                </div>
-
-                                <div className="min-w-0">
-                                    <h3 className="text-xs font-black uppercase tracking-[0.12em] text-violet-950">
-                                        Students
-                                    </h3>
-
-                                    <p className="mt-0.5 text-[9px] font-medium text-slate-400">
-                                        Students enrolled in this class
-                                    </p>
-                                </div>
-
+                            <div className="min-w-0">
+                                <h3 className="text-xs font-black uppercase tracking-[0.12em] text-violet-950">
+                                    Students
+                                </h3>
+                                <p className="mt-0.5 text-[9px] font-medium text-slate-400">
+                                    Students enrolled in this class
+                                </p>
                             </div>
 
                         </div>
@@ -337,10 +372,8 @@ const ViewClass = () => {
 
                             <div className="space-y-2">
 
-                                {instituteclass.students?.length > 0 ? (
-
-                                    instituteclass.students.map((student, index) => (
-
+                                {students.length > 0 ? (
+                                    students.map((student, index) => (
                                         <div
                                             key={student._id || index}
                                             className="flex min-w-0 items-start gap-3 rounded-xl bg-gradient-to-br from-violet-50/70 via-white to-cyan-50/50 px-3 py-3 ring-1 ring-violet-100/60 sm:px-4"
@@ -351,31 +384,22 @@ const ViewClass = () => {
                                             </div>
 
                                             <div className="min-w-0 flex-1">
-
                                                 <p className="break-all text-sm font-black text-violet-950">
                                                     {student.userId?.email || '-'}
                                                 </p>
-
                                                 <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
                                                     Student Account
                                                 </p>
-
                                             </div>
 
                                         </div>
-
                                     ))
-
                                 ) : (
-
                                     <div className="rounded-xl bg-slate-50/60 px-3 py-5 text-center ring-1 ring-violet-100/50">
-
                                         <p className="text-xs font-bold text-slate-400">
                                             No students enrolled
                                         </p>
-
                                     </div>
-
                                 )}
 
                             </div>
@@ -398,7 +422,6 @@ const ViewClass = () => {
                             <h3 className="text-xs font-black uppercase tracking-[0.12em] text-violet-950">
                                 Class Information
                             </h3>
-
                             <p className="mt-0.5 text-[9px] font-medium text-slate-400">
                                 Additional class information
                             </p>
@@ -411,31 +434,24 @@ const ViewClass = () => {
                         <div className="space-y-2">
 
                             <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-slate-50/60 px-3 py-3 ring-1 ring-violet-100/50 sm:flex-row sm:items-center sm:justify-between">
-
                                 <p className="text-[9px] font-black uppercase tracking-wider text-violet-400">
                                     Class Name
                                 </p>
-
                                 <p className="break-words text-xs font-bold text-violet-950 sm:text-right">
                                     {instituteclass.class_name || '-'}
                                 </p>
-
                             </div>
 
                             <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-slate-50/60 px-3 py-3 ring-1 ring-violet-100/50 sm:flex-row sm:items-center sm:justify-between">
-
                                 <p className="text-[9px] font-black uppercase tracking-wider text-violet-400">
                                     Teacher Email
                                 </p>
-
                                 <p className="break-all text-xs font-bold text-violet-950 sm:text-right">
                                     {instituteclass.teacher?.userId?.email || '-'}
                                 </p>
-
                             </div>
 
                             <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-slate-50/60 px-3 py-3 ring-1 ring-violet-100/50 sm:flex-row sm:items-center sm:justify-between">
-
                                 <p className="text-[9px] font-black uppercase tracking-wider text-violet-400">
                                     Class Type
                                 </p>
@@ -444,28 +460,21 @@ const ViewClass = () => {
                                     ? 'bg-lime-50 text-lime-700'
                                     : 'bg-amber-50 text-amber-600'
                                     }`}>
-
                                     <span className={`h-1.5 w-1.5 rounded-full ${instituteclass.continue
                                         ? 'bg-lime-500'
                                         : 'bg-amber-500'
                                         }`} />
-
                                     {instituteclass.continue ? 'Every Week' : 'One Time'}
-
                                 </span>
-
                             </div>
 
                             <div className="rounded-xl bg-gradient-to-br from-violet-50/70 via-white to-cyan-50/50 px-3 py-4 ring-1 ring-violet-100/60 sm:px-4">
-
                                 <p className="text-[9px] font-black uppercase tracking-[0.15em] text-violet-400">
                                     Description
                                 </p>
-
                                 <p className="mt-2 break-words text-sm font-medium leading-6 text-violet-950">
                                     {instituteclass.description || 'No description available'}
                                 </p>
-
                             </div>
 
                         </div>
@@ -474,7 +483,22 @@ const ViewClass = () => {
 
                 </div>
 
-                <UpdateClass 
+                <div className="min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-violet-100/70">
+
+                    
+
+                    <div className="bg-violet-50/40 px-4 py-3 sm:px-5">
+                        <p className="break-all text-[10px] font-medium text-slate-500">
+                            Meeting Room: {roomName}
+                        </p>
+                        <p className="mt-1 text-[10px] font-medium text-slate-400">
+                            If the meeting server is temporarily unavailable, please try again later.
+                        </p>
+                    </div>
+
+                </div>
+
+                <UpdateClass
                     token={token}
                     classData={instituteclass}
                     classID={id}
